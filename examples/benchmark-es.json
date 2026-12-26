@@ -1,0 +1,118 @@
+{
+  "name": "Suite de ejemplo en español",
+  "description": "Casos sencillos para aprender a evaluar respuestas de IA con EvalKit.",
+  "cases": [
+    {
+      "id": "soporte-buena",
+      "title": "Soporte: respuesta clara y amable",
+      "response": "Hola, lamentamos el inconveniente. Puedes pedir el reembolso desde tu cuenta dentro de los 30 días posteriores a la compra. Si necesitas ayuda, responde a este mensaje.",
+      "criteria": {
+        "mustInclude": [
+          "reembolso",
+          "30 días"
+        ],
+        "mustExclude": [
+          "garantizado"
+        ],
+        "minWords": 12,
+        "maxWords": 60
+      },
+      "expectPass": true
+    },
+    {
+      "id": "soporte-mala",
+      "title": "Soporte: promete algo que no debe",
+      "response": "Tu reembolso está garantizado, no te preocupes.",
+      "criteria": {
+        "mustInclude": [
+          "reembolso",
+          "30 días"
+        ],
+        "mustExclude": [
+          "garantizado"
+        ],
+        "minWords": 12,
+        "maxWords": 60
+      },
+      "expectPass": false
+    },
+    {
+      "id": "json-valido",
+      "title": "JSON: salida estructurada correcta",
+      "response": "{\n  \"nombre\": \"Ana\",\n  \"edad\": 31,\n  \"ciudad\": \"San Juan\"\n}",
+      "criteria": {
+        "validJson": true,
+        "requiredKeys": [
+          "nombre",
+          "edad",
+          "ciudad"
+        ]
+      },
+      "expectPass": true
+    },
+    {
+      "id": "json-incompleto",
+      "title": "JSON: falta una clave obligatoria",
+      "response": "{\"nombre\": \"Ana\", \"edad\": 31}",
+      "criteria": {
+        "validJson": true,
+        "requiredKeys": [
+          "nombre",
+          "edad",
+          "ciudad"
+        ]
+      },
+      "expectPass": false
+    },
+    {
+      "id": "resumen-con-fuentes",
+      "title": "Resumen: con estructura y fuentes",
+      "response": "# Resumen\n\n- El agua hierve a 100 °C al nivel del mar [1].\n- La presión atmosférica cambia el punto de ebullición [2].\n\nFuente: manual de ciencias.",
+      "criteria": {
+        "hasStructure": true,
+        "hasCitations": true,
+        "maxWords": 60
+      },
+      "expectPass": true
+    },
+    {
+      "id": "fidelidad-contexto",
+      "title": "Fidelidad: respuesta fiel al contexto",
+      "response": "La fotosíntesis convierte la luz solar, el agua y el dióxido de carbono en glucosa y oxígeno.",
+      "criteria": {
+        "groundedness": "La fotosíntesis es el proceso por el cual las plantas convierten la luz solar, el agua y el dióxido de carbono en glucosa y oxígeno."
+      },
+      "expectPass": true
+    },
+    {
+      "id": "ab-soporte",
+      "title": "A/B: dos respuestas de soporte",
+      "responseA": "Puedes solicitar el reembolso dentro de 30 días desde la sección Pedidos de tu cuenta. Te ayudamos si tienes dudas.",
+      "responseB": "Depende. Revisa la política.",
+      "criteria": {
+        "mustInclude": [
+          "reembolso",
+          "30 días"
+        ],
+        "minWords": 10,
+        "maxWords": 50
+      },
+      "expectedWinner": "A"
+    },
+    {
+      "id": "ab-json",
+      "title": "A/B: JSON correcto contra texto libre",
+      "responseA": "El producto cuesta 20 y hay 5 unidades.",
+      "responseB": "{\"producto\": \"Cuaderno\", \"precio\": 20, \"stock\": 5}",
+      "criteria": {
+        "validJson": true,
+        "requiredKeys": [
+          "producto",
+          "precio",
+          "stock"
+        ]
+      },
+      "expectedWinner": "B"
+    }
+  ]
+}
