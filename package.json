@@ -1,0 +1,48 @@
+{
+  "name": "evalkit",
+  "version": "0.1.0",
+  "description": "Evaluador y comparador A/B open source de respuestas de IA. Open-source evaluator and A/B comparator for AI responses.",
+  "type": "module",
+  "bin": {
+    "evalkit": "./bin/evalkit.js"
+  },
+  "main": "./src/evaluator.js",
+  "exports": {
+    ".": "./src/evaluator.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/evalkit.js demo"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai",
+    "evaluation",
+    "llm",
+    "benchmark",
+    "ab-testing",
+    "cli",
+    "espanol",
+    "open-source"
+  ],
+  "license": "MIT",
+  "author": "EvalKit Contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghost-2424/evalkit.git"
+  },
+  "homepage": "https://ghost-2424.github.io/evalkit/",
+  "bugs": {
+    "url": "https://github.com/ghost-2424/evalkit/issues"
+  }
+}
