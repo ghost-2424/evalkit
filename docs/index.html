@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="EvalKit: evaluador y comparador A/B open source de respuestas de IA. Puntaje de 0 a 100, validación JSON, fidelidad al contexto y reportes para CI. Sin dependencias." />
+<meta name="theme-color" content="#FFFFFF" />
+<title>EvalKit — Mide tus respuestas de IA con datos, no intuición.</title>
+<link rel="canonical" href="https://ghost-2424.github.io/evalkit/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230071E3'/%3E%3Cstop offset='1' stop-color='%230A4FB3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='15' y='34' width='8' height='15' rx='2.5' fill='white' fill-opacity='.75'/%3E%3Crect x='28' y='24' width='8' height='25' rx='2.5' fill='white'/%3E%3Crect x='41' y='15' width='8' height='34' rx='2.5' fill='%23FBBF24'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --bg-alt: #F5F5F7;
+    --ink: #1D1D1F;
+    --ink-2: #424245;
+    --muted: #6E6E73;
+    --blue: #0071E3;
+    --blue-hover: #0077ED;
+    --amber: #D97706;
+    --amber-soft: #F59E0B;
+    --tint: #EAF3FE;
+    --line: rgba(0, 0, 0, 0.08);
+    --line-soft: rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.05), 0 30px 70px -20px rgba(15, 23, 42, 0.28), 0 12px 32px rgba(15, 23, 42, 0.08);
+    --dark: #0F1117;
+    --dark-2: #161922;
+    --code-ink: #E5E7EB;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "JetBrains Mono", Consolas, monospace;
+    --wrap: 1080px;
+    --gx: 32px;
+    --nav-h: 56px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--nav-h) + 16px); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 17px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility; overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea { font: inherit; color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  code, pre, kbd { font-family: var(--mono); }
+  :focus-visible { outline: 3px solid rgba(0, 113, 227, 0.4); outline-offset: 3px; border-radius: 8px; }
+  .wrap { width: min(var(--wrap), 100% - var(--gx) * 2); margin-inline: auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Navbar ---------- */
+  .site-header {
+    position: sticky; top: 0; z-index: 50; height: var(--nav-h);
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
+  .brand svg { width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,0.05), 0 2px 6px rgba(0, 113, 227, 0.25); }
+  .ver { font-size: 12px; font-weight: 500; color: var(--muted); background: var(--bg-alt); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; }
+  .nav { display: flex; align-items: center; gap: 30px; }
+  .nav a { font-size: 14px; color: var(--ink-2); transition: color .15s ease; }
+  .nav a:hover { color: var(--ink); }
+  .nav-cta {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 500;
+    background: var(--ink); color: #fff !important; padding: 7px 14px; border-radius: 999px;
+  }
+  .nav-cta svg { width: 15px; height: 15px; }
+  .menu-toggle {
+    display: none; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer;
+    align-items: center; justify-content: center; border-radius: 10px; margin-right: -8px;
+  }
+  .menu-toggle span { position: relative; display: block; width: 18px; height: 1.6px; background: var(--ink); border-radius: 2px; transition: background .2s ease; }
+  .menu-toggle span::before, .menu-toggle span::after { content: ""; position: absolute; left: 0; width: 18px; height: 1.6px; background: var(--ink); border-radius: 2px; transition: transform .25s ease; }
+  .menu-toggle span::before { top: -6px; }
+  .menu-toggle span::after { top: 6px; }
+  .menu-toggle[aria-expanded="true"] span { background: transparent; }
+  .menu-toggle[aria-expanded="true"] span::before { transform: translateY(6px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] span::after { transform: translateY(-6px) rotate(-45deg); }
+  .mobile-menu {
+    display: none; position: fixed; top: var(--nav-h); left: 0; right: 0; z-index: 49;
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+    border-bottom: 1px solid var(--line);
+    padding: 8px var(--gx) 20px;
+    transform: translateY(-12px); opacity: 0; pointer-events: none;
+    transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+  }
+  .mobile-menu.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+  .mobile-menu a { display: flex; align-items: center; justify-content: space-between; padding: 14px 2px; font-size: 19px; font-weight: 500; letter-spacing: -0.01em; border-bottom: 1px solid var(--line-soft); color: var(--ink); }
+  .mobile-menu a:last-child { border-bottom: 0; }
+  .mobile-menu a svg { width: 16px; height: 16px; color: var(--muted); }
+  .menu-backdrop { display: none; position: fixed; inset: var(--nav-h) 0 0 0; z-index: 48; background: rgba(0,0,0,0.18); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  .menu-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 24px; border-radius: 999px; font-size: 16px; font-weight: 500;
+    border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+    transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-ghost { background: transparent; color: var(--blue); border-color: rgba(0, 113, 227, 0.35); }
+  .btn-ghost:hover { background: rgba(0, 113, 227, 0.06); border-color: var(--blue); }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 88px 0 104px; text-align: center; background: var(--bg); overflow: hidden; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--blue);
+    background: var(--tint); border: 1px solid rgba(0, 113, 227, 0.12); padding: 6px 14px; border-radius: 999px; margin-bottom: 24px;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+  .hero h1 {
+    font-size: clamp(40px, 6.6vw, 76px); line-height: 1.05; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance;
+    max-width: 920px; margin: 0 auto;
+  }
+  .hero h1 .grad { background: linear-gradient(90deg, #0071E3 0%, #D97706 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { margin: 24px auto 0; max-width: 680px; font-size: clamp(18px, 2.1vw, 22px); line-height: 1.45; color: var(--muted); letter-spacing: -0.005em; }
+  .hero-cta { display: flex; justify-content: center; gap: 14px; margin-top: 36px; flex-wrap: wrap; }
+  .hero-meta { margin-top: 22px; font-size: 14px; color: var(--muted); display: flex; justify-content: center; gap: 10px 22px; flex-wrap: wrap; }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 7px; }
+  .hero-meta svg { width: 15px; height: 15px; color: var(--blue); }
+
+  /* ---------- macOS window ---------- */
+  .mac {
+    background: var(--dark); border-radius: 18px; overflow: hidden; text-align: left;
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: var(--code-ink);
+  }
+  .mac-bar {
+    height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 16px;
+    background: linear-gradient(#1E2230, #191C28); border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .lights { display: flex; gap: 8px; flex: none; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights i:nth-child(1) { background: #FF5F57; }
+  .lights i:nth-child(2) { background: #FEBC2E; }
+  .lights i:nth-child(3) { background: #28C840; }
+  .mac-title { flex: 1; text-align: center; font-size: 13px; color: #9CA3AF; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mac-right { flex: none; width: 52px; }
+  .hero-window { margin: 64px auto 0; max-width: 1000px; }
+
+  .pv { padding: 22px; display: grid; gap: 18px; }
+  .pv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pv-card { background: #0C0E14; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+  .pv-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .model-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #E5E7EB; }
+  .model-tag i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .tag-a i { background: #3B9BFF; }
+  .tag-b i { background: #F59E0B; }
+  .pv-score { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .pv-score small { font-size: 12px; color: #8B93A7; font-weight: 500; }
+  .score-a { color: #6CB6FF; }
+  .score-b { color: #FBBF24; }
+  .pv-text { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; color: #C9CFDB; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 14px; }
+  .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .bar-a > span { background: linear-gradient(90deg, #0071E3, #4DA3FF); }
+  .bar-b > span { background: linear-gradient(90deg, #D97706, #FBBF24); }
+  .pv-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 18px; background: #0C0E14; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; }
+  .pv-checks { display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: 12.5px; color: #AEB6C6; }
+  .pv-checks span { display: inline-flex; align-items: center; gap: 6px; }
+  .ok-ico { color: #34D399; }
+  .bad-ico { color: #F87171; }
+  .pv-checks svg { width: 14px; height: 14px; }
+  .winner-badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+    background: rgba(217, 119, 6, 0.16); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .winner-badge.win-a { background: rgba(0, 113, 227, 0.18); color: #6CB6FF; border-color: rgba(59, 155, 255, 0.4); }
+  .winner-badge.win-tie { background: rgba(255,255,255,0.08); color: #E5E7EB; border-color: rgba(255,255,255,0.15); }
+  .winner-badge svg { width: 15px; height: 15px; }
+
+  /* ---------- Sections ---------- */
+  .section { padding: 104px 0; }
+  .band-alt { background: var(--bg-alt); }
+  .section-head { text-align: center; max-width: 720px; margin: 0 auto 56px; }
+  .kicker { font-size: 15px; font-weight: 600; color: var(--blue); letter-spacing: 0.01em; margin-bottom: 12px; }
+  .section-head h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
+  .section-head p { margin-top: 18px; font-size: clamp(17px, 1.8vw, 20px); color: var(--muted); line-height: 1.5; }
+
+  /* ---------- Bento ---------- */
+  .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+  .card {
+    background: #fff; border-radius: 24px; padding: 32px; border: 1px solid var(--line-soft);
+    box-shadow: var(--shadow); min-width: 0; overflow: hidden; position: relative;
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .band-alt .card { border-color: rgba(0,0,0,0.04); }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 22px 44px rgba(15, 23, 42, 0.09); }
+  .card h3 { font-size: 22px; letter-spacing: -0.02em; font-weight: 600; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .icon-badge { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--tint); color: var(--blue); margin-bottom: 20px; }
+  .icon-badge.amber { background: #FEF3C7; color: var(--amber); }
+  .icon-badge svg { width: 22px; height: 22px; }
+  .b-wide { grid-column: span 4; }
+  .b-narrow { grid-column: span 2; }
+  .b-third { grid-column: span 2; }
+  .mini { margin-top: 22px; border-radius: 14px; background: var(--bg-alt); padding: 16px; }
+  .mini-row { display: grid; grid-template-columns: 74px 1fr 44px; align-items: center; gap: 12px; font-size: 13.5px; color: var(--ink-2); }
+  .mini-row + .mini-row { margin-top: 10px; }
+  .mini-row b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .lbar { height: 8px; border-radius: 999px; background: #E3E3E8; overflow: hidden; }
+  .lbar > span { display: block; height: 100%; border-radius: 999px; }
+  .code-mini { margin-top: 22px; border-radius: 14px; background: var(--dark); color: #D1D5DB; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; padding: 16px 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .c-k { color: #93C5FD; } .c-s { color: #FCD34D; } .c-ok { color: #6EE7B7; } .c-bad { color: #FCA5A5; } .c-c { color: #6B7280; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--bg-alt); color: var(--ink-2); border: 1px solid var(--line); font-family: var(--mono); }
+
+  /* ---------- Playground ---------- */
+  .pg { }
+  .pg-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap; }
+  .pg-toolbar .lbl { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8B93A7; font-weight: 600; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset {
+    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #D1D5DB;
+    font-size: 13.5px; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+  }
+  .preset:hover { background: rgba(255,255,255,0.08); }
+  .preset[aria-pressed="true"] { background: #fff; color: #0F1117; border-color: #fff; font-weight: 600; }
+  .pg-body { padding: 20px; display: grid; gap: 18px; }
+  .pg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pg-col { background: #0C0E14; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .pg-col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pg-score { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .pg-score small { font-size: 13px; color: #8B93A7; font-weight: 500; letter-spacing: 0; }
+  .pg-col textarea {
+    width: 100%; min-height: 190px; resize: vertical; border-radius: 10px; padding: 12px 14px;
+    background: #141824; border: 1px solid rgba(255,255,255,0.09); color: #E5E7EB;
+    font-family: var(--mono); font-size: 13px; line-height: 1.6; outline: none;
+  }
+  .pg-col textarea:focus { border-color: rgba(59, 155, 255, 0.6); box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.2); }
+  .pg-col.col-b textarea:focus { border-color: rgba(245, 158, 11, 0.6); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2); }
+  .word-count { font-size: 12px; color: #8B93A7; font-variant-numeric: tabular-nums; }
+  .status-pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+  .status-pill.pass { background: rgba(52, 211, 153, 0.14); color: #6EE7B7; }
+  .status-pill.fail { background: rgba(248, 113, 113, 0.14); color: #FCA5A5; }
+  .criteria { background: #0C0E14; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 16px; }
+  .criteria-title { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8B93A7; font-weight: 600; margin-bottom: 12px; }
+  .criteria-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; align-items: end; }
+  .field label { display: block; font-size: 13px; color: #C9CFDB; margin-bottom: 6px; font-weight: 500; }
+  .field input[type="text"], .field input[type="number"] {
+    width: 100%; height: 40px; border-radius: 10px; padding: 0 12px; background: #141824; color: #E5E7EB;
+    border: 1px solid rgba(255,255,255,0.09); font-size: 14px; outline: none;
+  }
+  .field input:focus { border-color: rgba(59, 155, 255, 0.6); box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.2); }
+  .switch { display: flex; align-items: center; gap: 10px; height: 40px; cursor: pointer; font-size: 14px; color: #E5E7EB; user-select: none; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch .track { width: 42px; height: 25px; border-radius: 999px; background: #2A2F3D; position: relative; transition: background .2s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch input:checked + .track { background: var(--blue); }
+  .switch input:checked + .track::after { transform: translateX(17px); }
+  .switch input:focus-visible + .track { outline: 3px solid rgba(0, 113, 227, 0.5); outline-offset: 2px; }
+  .context-note { margin-top: 12px; font-size: 12.5px; color: #8B93A7; line-height: 1.5; }
+  .context-note b { color: #C9CFDB; font-weight: 600; }
+  .result { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; }
+  .winner-card { background: #0C0E14; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+  .winner-card .lbl { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8B93A7; font-weight: 600; }
+  .winner-big { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; color: #fff; }
+  .winner-big.win-a { color: #6CB6FF; }
+  .winner-big.win-b { color: #FBBF24; }
+  .explain { font-size: 14px; color: #C9CFDB; line-height: 1.55; }
+  .breakdown { background: #0C0E14; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 6px 18px; min-width: 0; }
+  .bd-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06); align-items: center; }
+  .bd-row:last-child { border-bottom: 0; }
+  .bd-head { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #8B93A7; font-weight: 600; padding: 10px 0; }
+  .bd-name { font-size: 14px; color: #E5E7EB; font-weight: 500; }
+  .bd-cell { display: flex; align-items: flex-start; gap: 8px; min-width: 0; font-size: 12.5px; color: #AEB6C6; line-height: 1.45; }
+  .bd-cell svg { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+  .bd-cell .m { font-weight: 600; }
+  .empty-note { padding: 16px 0; font-size: 14px; color: #8B93A7; }
+
+  /* ---------- Install ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .step { background: #fff; border-radius: 24px; padding: 28px; box-shadow: var(--shadow); border: 1px solid rgba(0,0,0,0.04); min-width: 0; }
+  .step-num { font-size: 13px; font-weight: 600; color: var(--blue); letter-spacing: 0.06em; }
+  .step h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin: 8px 0 6px; }
+  .step p { color: var(--muted); font-size: 15px; margin-bottom: 18px; }
+  .code-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--dark); color: #E5E7EB; border-radius: 12px; padding: 10px 10px 10px 14px; }
+  .code-line code { flex: 1 1 100%; min-width: 0; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.5; }
+  .code-line code::-webkit-scrollbar { display: none; }
+  .code-line .prompt { color: #6B7280; user-select: none; }
+  .copy-btn { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #D1D5DB; border-radius: 8px; padding: 6px 9px; font-size: 12.5px; cursor: pointer; }
+  .copy-btn:hover { background: rgba(255,255,255,0.12); }
+  .copy-btn svg { width: 14px; height: 14px; }
+  .install-links { margin-top: 36px; text-align: center; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+
+  /* ---------- Footer ---------- */
+  .site-footer { background: var(--bg-alt); border-top: 1px solid var(--line); padding: 40px 0 36px; color: var(--muted); font-size: 13.5px; }
+  .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .footer-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 600; }
+  .footer-brand svg { width: 22px; height: 22px; border-radius: 6px; }
+  .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+  .footer-links a:hover { color: var(--ink); }
+  .footer-note { width: 100%; padding-top: 18px; border-top: 1px solid var(--line); margin-top: 6px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); z-index: 80;
+    background: rgba(29, 29, 31, 0.92); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    :root { --gx: 24px; }
+    .b-wide, .b-narrow { grid-column: span 6; }
+    .b-third { grid-column: span 3; }
+    .b-third:last-child { grid-column: span 6; }
+    .steps { grid-template-columns: 1fr; }
+    .result { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .nav { display: none; }
+    .menu-toggle { display: inline-flex; }
+    .mobile-menu, .menu-backdrop { display: block; }
+    .hero { padding: 64px 0 72px; }
+    .hero-window { margin-top: 44px; }
+    .section { padding: 76px 0; }
+    .section-head { margin-bottom: 40px; }
+    .pv-cols, .pg-cols { grid-template-columns: 1fr; }
+    .criteria-grid { grid-template-columns: 1fr 1fr; }
+    .criteria-grid .field:first-child { grid-column: span 2; }
+    .b-third, .b-third:last-child { grid-column: span 6; }
+    .mac-right { display: none; }
+    .bd-row { grid-template-columns: 1fr 1fr; }
+    .bd-row .bd-name { grid-column: span 2; }
+    .bd-head span:first-child { display: none; }
+  }
+  @media (max-width: 420px) {
+    :root { --gx: 18px; }
+    .card, .step { padding: 24px 20px; }
+    .hero-cta .btn { width: 100%; }
+    .pg-body, .pv { padding: 14px; }
+    .criteria-grid { grid-template-columns: 1fr; }
+    .criteria-grid .field:first-child { grid-column: auto; }
+    .pg-toolbar { padding: 12px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0071E3"/><stop offset="1" stop-color="#0A4FB3"/></linearGradient></defs>
+    <rect width="64" height="64" rx="15" fill="url(#lg)"/>
+    <rect x="15" y="34" width="8" height="15" rx="2.5" fill="white" fill-opacity=".75"/>
+    <rect x="28" y="24" width="8" height="25" rx="2.5" fill="white"/>
+    <rect x="41" y="15" width="8" height="34" rx="2.5" fill="#FBBF24"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 5.5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4v3h-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M6 20h12M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-braces" viewBox="0 0 24 24"><path d="M9 4c-2 0-3 1-3 3v2c0 1.5-.7 2.5-2 3 1.3.5 2 1.5 2 3v2c0 2 1 3 3 3M15 4c2 0 3 1 3 3v2c0 1.5.7 2.5 2 3-1.3.5-2 1.5-2 3v2c0 2-1 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#inicio" aria-label="EvalKit, inicio">
+      <svg aria-hidden="true"><use href="#logo-mark"/></svg>
+      <span>EvalKit</span>
+      <span class="ver">v0.1.0</span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#ventajas">Ventajas</a>
+      <a href="#playground">Comparador</a>
+      <a href="#instalar">Instalar</a>
+      <a class="nav-cta" href="https://github.com/ghost-2424/evalkit" rel="noopener"><svg aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
+  </div>
+</header>
+<div class="menu-backdrop" id="menuBackdrop"></div>
+<nav class="mobile-menu" id="mobileMenu" aria-label="Menú móvil">
+  <a href="#ventajas">Ventajas <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  <a href="#playground">Comparador <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  <a href="#instalar">Instalar <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  <a href="https://github.com/ghost-2424/evalkit" rel="noopener">GitHub <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</nav>
+
+<main>
+  <section class="hero" id="inicio">
+    <div class="wrap">
+      <div class="eyebrow"><span class="dot"></span>Open source · Node.js · Sin dependencias</div>
+      <h1>Mide tus respuestas de IA <span class="grad">con datos, no intuición.</span></h1>
+      <p class="lead">EvalKit puntúa cualquier respuesta de IA de 0 a 100, compara dos modelos lado a lado y te dice cuál gana y por qué, con explicaciones claras en español.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#playground">Probar el comparador</a>
+        <a class="btn btn-ghost" href="https://github.com/ghost-2424/evalkit" rel="noopener"><svg aria-hidden="true"><use href="#i-gh"/></svg>Ver en GitHub</a>
+      </div>
+      <div class="hero-meta">
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Licencia MIT</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Sin claves de API</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Funciona en tu computadora</span>
+      </div>
+
+      <div class="mac hero-window" aria-label="Vista previa de una comparación A/B">
+        <div class="mac-bar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="mac-title">evalkit compare modelo-a.txt modelo-b.txt</div>
+          <div class="mac-right"></div>
+        </div>
+        <div class="pv">
+          <div class="pv-cols">
+            <div class="pv-card">
+              <div class="pv-head"><span class="model-tag tag-a"><i></i>Modelo A</span><span class="pv-score score-a">100 <small>/100</small></span></div>
+              <p class="pv-text">Hola, lamentamos el inconveniente. Puedes pedir el reembolso desde tu cuenta dentro de los 30 días posteriores a la compra.</p>
+              <div class="bar bar-a"><span style="width:100%"></span></div>
+            </div>
+            <div class="pv-card">
+              <div class="pv-head"><span class="model-tag tag-b"><i></i>Modelo B</span><span class="pv-score score-b">50 <small>/100</small></span></div>
+              <p class="pv-text">Tu reembolso está garantizado, no te preocupes.</p>
+              <div class="bar bar-b"><span style="width:50%"></span></div>
+            </div>
+          </div>
+          <div class="pv-foot">
+            <div class="pv-checks">
+              <span><svg class="ok-ico" aria-hidden="true"><use href="#i-check"/></svg>Palabras requeridas</span>
+              <span><svg class="ok-ico" aria-hidden="true"><use href="#i-check"/></svg>Límite de palabras</span>
+              <span><svg class="bad-ico" aria-hidden="true"><use href="#i-x"/></svg>B usa «garantizado»</span>
+            </div>
+            <span class="winner-badge win-a"><svg aria-hidden="true"><use href="#i-trophy"/></svg>Ganador: Modelo A</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-alt" id="ventajas">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Ventajas</p>
+        <h2>Todo lo que necesitas para evaluar IA.</h2>
+        <p>Rúbricas claras, resultados explicados y reportes listos para compartir. Sin configurar servidores ni pagar servicios.</p>
+      </div>
+      <div class="bento">
+        <article class="card b-wide">
+          <div class="icon-badge"><svg aria-hidden="true"><use href="#i-scale"/></svg></div>
+          <h3>Comparación A/B instantánea</h3>
+          <p>Pon dos respuestas frente a frente. EvalKit calcula el puntaje de cada una, marca el ganador y explica en qué criterios fue mejor.</p>
+          <div class="mini">
+            <div class="mini-row"><span>Modelo A</span><div class="lbar"><span style="width:92%;background:linear-gradient(90deg,#0071E3,#4DA3FF)"></span></div><b>92</b></div>
+            <div class="mini-row"><span>Modelo B</span><div class="lbar"><span style="width:64%;background:linear-gradient(90deg,#D97706,#FBBF24)"></span></div><b>64</b></div>
+          </div>
+        </article>
+        <article class="card b-narrow">
+          <div class="icon-badge amber"><svg aria-hidden="true"><use href="#i-braces"/></svg></div>
+          <h3>Validación JSON estricta</h3>
+          <p>Comprueba que la salida sea JSON válido y que tenga todas las claves obligatorias.</p>
+          <div class="code-mini"><span class="c-k">"requiredKeys"</span>: [<span class="c-s">"nombre"</span>, <span class="c-s">"edad"</span>]
+<span class="c-ok">válido</span> · faltan: ninguna</div>
+        </article>
+        <article class="card b-third">
+          <div class="icon-badge"><svg aria-hidden="true"><use href="#i-target"/></svg></div>
+          <h3>Fidelidad al contexto</h3>
+          <p>Mide qué parte de la respuesta está respaldada por tu texto fuente y señala las palabras sin respaldo.</p>
+        </article>
+        <article class="card b-third">
+          <div class="icon-badge amber"><svg aria-hidden="true"><use href="#i-doc"/></svg></div>
+          <h3>Reportes automáticos para CI</h3>
+          <p>Ejecuta suites con muchos casos y obtén tasa de aprobación, precisión y un reporte Markdown.</p>
+        </article>
+        <article class="card b-third">
+          <div class="icon-badge"><svg aria-hidden="true"><use href="#i-cube"/></svg></div>
+          <h3>Cero dependencias en Node.js</h3>
+          <p>Solo necesitas Node.js 18 o superior. Sin paquetes externos, sin claves y sin enviar datos a la nube.</p>
+          <div class="chips"><span>mustInclude</span><span>validJson</span><span>maxWords</span><span>hasCitations</span><span>groundedness</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="playground">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Comparador en vivo</p>
+        <h2>Modelo A contra Modelo B.</h2>
+        <p>Elige un ejemplo, edita las respuestas o los criterios y mira cómo cambian los puntajes y el ganador al instante.</p>
+      </div>
+
+      <div class="mac pg">
+        <div class="mac-bar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="mac-title">EvalKit — comparador A/B</div>
+          <div class="mac-right"></div>
+        </div>
+        <div class="pg-toolbar">
+          <span class="lbl">Ejemplos</span>
+          <div class="presets" role="group" aria-label="Ejemplos de comparación">
+            <button class="preset" type="button" data-preset="soporte" aria-pressed="true">Respuesta de Soporte</button>
+            <button class="preset" type="button" data-preset="json" aria-pressed="false">Salida JSON Estructurada</button>
+            <button class="preset" type="button" data-preset="resumen" aria-pressed="false">Resumen con Fuentes</button>
+          </div>
+        </div>
+        <div class="pg-body">
+          <div class="pg-cols">
+            <div class="pg-col col-a">
+              <div class="pg-col-head">
+                <span class="model-tag tag-a"><i></i>Modelo A</span>
+                <span style="display:flex;align-items:center;gap:10px"><span class="status-pill" id="statusA">—</span><span class="pg-score score-a"><span id="scoreA">0</span> <small>/100</small></span></span>
+              </div>
+              <label class="sr-only" for="textA">Respuesta del Modelo A</label>
+              <textarea id="textA" spellcheck="false"></textarea>
+              <div class="bar bar-a" aria-hidden="true"><span id="barA"></span></div>
+              <span class="word-count" id="wordsA">0 palabras</span>
+            </div>
+            <div class="pg-col col-b">
+              <div class="pg-col-head">
+                <span class="model-tag tag-b"><i></i>Modelo B</span>
+                <span style="display:flex;align-items:center;gap:10px"><span class="status-pill" id="statusB">—</span><span class="pg-score score-b"><span id="scoreB">0</span> <small>/100</small></span></span>
+              </div>
+              <label class="sr-only" for="textB">Respuesta del Modelo B</label>
+              <textarea id="textB" spellcheck="false"></textarea>
+              <div class="bar bar-b" aria-hidden="true"><span id="barB"></span></div>
+              <span class="word-count" id="wordsB">0 palabras</span>
+            </div>
+          </div>
+
+          <div class="criteria">
+            <div class="criteria-title">Criterios de evaluación</div>
+            <div class="criteria-grid">
+              <div class="field">
+                <label for="critInclude">Palabras requeridas (separadas por comas)</label>
+                <input type="text" id="critInclude" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label for="critMax">Límite de palabras</label>
+                <input type="number" id="critMax" min="0" step="1" inputmode="numeric" placeholder="Sin límite" />
+              </div>
+              <div class="field">
+                <label for="critJson">Validar JSON</label>
+                <label class="switch"><input type="checkbox" id="critJson" /><span class="track" aria-hidden="true"></span><span id="critJsonLabel">Desactivado</span></label>
+              </div>
+            </div>
+            <p class="context-note" id="extraNote"></p>
+          </div>
+
+          <div class="result">
+            <div class="winner-card" aria-live="polite">
+              <span class="lbl">Ganador</span>
+              <div class="winner-big" id="winner">—</div>
+              <p class="explain" id="explain"></p>
+            </div>
+            <div class="breakdown" id="breakdown"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-alt" id="instalar">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Instalación</p>
+        <h2>Listo en tres pasos.</h2>
+        <p>Necesitas Node.js 18 o superior. No hay que instalar nada más.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <h3>Clona el repositorio</h3>
+          <p>Descarga EvalKit desde GitHub.</p>
+          <div class="code-line"><code><span class="prompt">$ </span>git clone https://github.com/ghost-2424/evalkit.git</code><button class="copy-btn" type="button" data-copy="git clone https://github.com/ghost-2424/evalkit.git" aria-label="Copiar comando para clonar"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <h3>Ejecuta las pruebas</h3>
+          <p>Comprueba que todo funciona.</p>
+          <div class="code-line"><code><span class="prompt">$ </span>cd evalkit &amp;&amp; npm test</code><button class="copy-btn" type="button" data-copy="cd evalkit &amp;&amp; npm test" aria-label="Copiar comando de pruebas"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <h3>Mira la demostración</h3>
+          <p>Puntajes, comparación A/B y benchmark.</p>
+          <div class="code-line"><code><span class="prompt">$ </span>npm run demo</code><button class="copy-btn" type="button" data-copy="npm run demo" aria-label="Copiar comando de demostración"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+        </div>
+      </div>
+      <div class="install-links">
+        <a class="btn btn-primary" href="https://github.com/ghost-2424/evalkit" rel="noopener"><svg aria-hidden="true"><use href="#i-gh"/></svg>Abrir repositorio</a>
+        <a class="btn btn-ghost" href="#playground">Volver al comparador</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span class="footer-brand"><svg aria-hidden="true"><use href="#logo-mark"/></svg>EvalKit</span>
+    <div class="footer-links">
+      <a href="#ventajas">Ventajas</a>
+      <a href="#playground">Comparador</a>
+      <a href="#instalar">Instalar</a>
+      <a href="https://github.com/ghost-2424/evalkit" rel="noopener">GitHub</a>
+    </div>
+    <div class="footer-note">Copyright © 2026 EvalKit Contributors. Licencia MIT. Hecho para aprender y evaluar IA con claridad.</div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite">Copiado</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Motor de evaluación (misma lógica que src/evaluator.js) ================= */
+  var STOPWORDS = new Set(("a al algo algunas algunos ante antes como con contra cual cuando de del desde donde dos el ella ellas ellos en entre era " +
+    "eran es esa esas ese eso esos esta estaba estan este esto estos ha han hasta hay la las le les lo los mas me mi " +
+    "mis mucho muy no nos o otra otras otro otros para pero poco por porque que se sea ser si sin sobre solo son su " +
+    "sus tambien te tiene tienen llamado llamada dice dicho hace hecho puede pueden debe deben sido siendo estar todo todos tu tus un una uno unas unos y ya yo e u ni " +
+    "the a an and or of to in on for with is are was were be been by at from as it its this that these those not but can will " +
+    "would should could has have had do does did you your we our they their he she his her i").split(/\s+/));
+
+  function normalize(t) { return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function countWords(t) { var s = String(t == null ? "" : t).trim(); return s ? s.split(/\s+/).length : 0; }
+  function tokenize(t) { return normalize(t).replace(/[^a-z0-9ñ]+/g, " ").split(/\s+/).filter(Boolean); }
+  function contentTokens(t) { return tokenize(t).filter(function (w) { return /^\d+$/.test(w) || (w.length >= 3 && !STOPWORDS.has(w)); }); }
+  function stem(w) {
+    if (/^\d+$/.test(w)) return w;
+    if (w.length > 4 && w.endsWith("es")) return w.slice(0, -2);
+    if (w.length > 3 && w.endsWith("s")) return w.slice(0, -1);
+    return w;
+  }
+  function escapeRegExp(s) { return s.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&"); }
+  function containsPhrase(text, phrase) {
+    var hay = normalize(text), needle = normalize(phrase).trim();
+    if (!needle) return false;
+    var body = needle.split(/\s+/).map(escapeRegExp).join("[\\s\\p{P}]+");
+    return new RegExp("(^|[^\\p{L}\\p{N}])" + body + "(?:s|es)?(?=$|[^\\p{L}\\p{N}])", "u").test(hay);
+  }
+  function toList(v) {
+    if (v == null || v === false) return [];
+    if (Array.isArray(v)) return v.map(function (x) { return String(x).trim(); }).filter(Boolean);
+    if (typeof v === "string") return v.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    return [String(v)];
+  }
+  function round(n) { return Math.round(n * 10) / 10; }
+  function q(items) { return items.map(function (i) { return "«" + i + "»"; }).join(", "); }
+  function num(v) { if (v == null || v === "" || v === false) return null; var n = Number(v); return isFinite(n) ? n : null; }
+
+  function stripCodeFence(text) {
+    var fence = "\u0060\u0060\u0060", t = String(text == null ? "" : text);
+    var start = t.indexOf(fence); if (start === -1) return t.trim();
+    var end = t.indexOf(fence, start + 3); if (end === -1) return t.trim();
+    return t.slice(start + 3, end).replace(/^[ \t]*(?:json|JSON)[ \t]*\r?\n/, "").trim();
+  }
+  function parseJsonLoose(text) {
+    var raw = stripCodeFence(text);
+    if (!raw) return { ok: false, error: "La respuesta está vacía." };
+    try { return { ok: true, value: JSON.parse(raw) }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
+  function hasKeyPath(obj, path) {
+    var parts = String(path).split("."), cur = obj;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (cur == null || typeof cur !== "object") return false;
+      if (Array.isArray(cur)) { if (/^\d+$/.test(p) && Number(p) < cur.length) { cur = cur[Number(p)]; continue; } return false; }
+      if (!Object.prototype.hasOwnProperty.call(cur, p)) return false;
+      cur = cur[p];
+    }
+    return true;
+  }
+  var CITATION_PATTERNS = [/\[\d{1,3}\]/, /\[\^[^\]]+\]/, /\]\(\s*https?:\/\//i, /https?:\/\/\S+/i, /\((?:[^()]*\b(?:19|20)\d{2}[a-z]?[^()]*)\)/, /\b(?:fuente|fuentes|referencia|referencias|seg[uú]n|citado en|source|sources)\b\s*:?/i, /\bdoi\s*:?\s*10\.\d{4,}/i];
+  function detectCitations(t) { t = String(t == null ? "" : t); return CITATION_PATTERNS.some(function (re) { return re.test(t); }); }
+  function detectStructure(text) {
+    var lines = String(text == null ? "" : text).split(/\r?\n/), h = 0, l = 0;
+    lines.forEach(function (line) {
+      if (/^\s{0,3}#{1,6}\s+\S/.test(line)) h++;
+      else if (/^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(line)) h++;
+      else if (/^\s*(?:[-*+•]|\d{1,3}[.)])\s+\S/.test(line)) l++;
+    });
+    return { headings: h, listItems: l, structured: h > 0 || l >= 2 };
+  }
+  function groundednessScore(response, context) {
+    var resp = Array.from(new Set(contentTokens(response).map(stem)));
+    var ctx = new Set(contentTokens(context).map(stem));
+    if (!resp.length) return { score: 0, unsupported: [] };
+    var un = resp.filter(function (w) { return !ctx.has(w); });
+    return { score: (resp.length - un.length) / resp.length, unsupported: un };
+  }
+  var LABELS = {
+    mustInclude: "Palabras requeridas", mustExclude: "Palabras prohibidas", validJson: "JSON válido",
+    requiredKeys: "Claves JSON obligatorias", minWords: "Mínimo de palabras", maxWords: "Límite de palabras",
+    hasCitations: "Citas o fuentes", hasStructure: "Estructura (títulos o listas)", groundedness: "Fidelidad al contexto"
+  };
+
+  function evaluateResponse(response, criteria) {
+    var text = response == null ? "" : String(response), c = criteria || {}, checks = [], words = countWords(text);
+    function add(id, ratio, passed, detail) {
+      checks.push({ id: id, label: LABELS[id] || id, score: round(Math.max(0, Math.min(1, ratio)) * 100), passed: !!passed, weight: 1, detail: detail });
+    }
+    var include = toList(c.mustInclude);
+    if (include.length) {
+      var found = include.filter(function (k) { return containsPhrase(text, k); });
+      var missing = include.filter(function (k) { return found.indexOf(k) === -1; });
+      add("mustInclude", found.length / include.length, !missing.length, missing.length ? "Faltan: " + q(missing) + "." : "Contiene " + q(include) + ".");
+    }
+    var exclude = toList(c.mustExclude);
+    if (exclude.length) {
+      var bad = exclude.filter(function (k) { return containsPhrase(text, k); });
+      add("mustExclude", (exclude.length - bad.length) / exclude.length, !bad.length, bad.length ? "Usa: " + q(bad) + "." : "Sin palabras prohibidas.");
+    }
+    var keys = toList(c.requiredKeys);
+    var wantsJson = c.validJson === true || keys.length > 0, parsed = null;
+    if (wantsJson) {
+      parsed = parseJsonLoose(text);
+      add("validJson", parsed.ok ? 1 : 0, parsed.ok, parsed.ok ? "Es JSON válido." : "No es JSON válido.");
+    }
+    if (keys.length) {
+      if (!parsed || !parsed.ok) add("requiredKeys", 0, false, "No se pueden revisar: el JSON no es válido.");
+      else {
+        var present = keys.filter(function (k) { return hasKeyPath(parsed.value, k); });
+        var mk = keys.filter(function (k) { return present.indexOf(k) === -1; });
+        add("requiredKeys", present.length / keys.length, !mk.length, mk.length ? "Faltan: " + q(mk) + "." : "Tiene " + q(keys) + ".");
+      }
+    }
+    var minW = num(c.minWords);
+    if (minW != null && minW > 0) { var okMin = words >= minW; add("minWords", okMin ? 1 : words / minW, okMin, words + " palabras (mínimo " + minW + ")."); }
+    var maxW = num(c.maxWords);
+    if (maxW != null && maxW > 0) { var okMax = words <= maxW; add("maxWords", okMax ? 1 : maxW / Math.max(words, 1), okMax, words + " palabras (límite " + maxW + ")."); }
+    if (c.hasCitations === true) { var cit = detectCitations(text); add("hasCitations", cit ? 1 : 0, cit, cit ? "Incluye citas o fuentes." : "No incluye citas ni fuentes."); }
+    if (c.hasStructure === true) { var st = detectStructure(text); add("hasStructure", st.structured ? 1 : st.listItems === 1 ? 0.5 : 0, st.structured, st.structured ? h_desc(st) : "Sin títulos ni listas."); }
+    var context = null, minGround = 0.6;
+    if (typeof c.groundedness === "string" && c.groundedness.trim()) context = c.groundedness;
+    else if (c.groundedness && typeof c.groundedness === "object") { context = c.groundedness.context || null; if (num(c.groundedness.minScore) != null) minGround = num(c.groundedness.minScore); }
+    if (context != null && String(context).trim()) {
+      var g = groundednessScore(text, context), okG = g.score >= minGround;
+      add("groundedness", g.score, okG, Math.round(g.score * 100) + "% respaldado por el contexto" + (g.unsupported.length ? ". Sin respaldo: " + q(g.unsupported.slice(0, 4)) + "." : "."));
+    }
+    var tw = checks.reduce(function (s, k) { return s + k.weight; }, 0);
+    var score = checks.length ? round(checks.reduce(function (s, k) { return s + k.score * k.weight; }, 0) / tw) : 100;
+    var passScore = num(c.passScore) == null ? 70 : num(c.passScore);
+    var passed = checks.length === 0 ? true : !checks.some(function (k) { return !k.passed; }) && score >= passScore;
+    return { score: score, passed: passed, words: words, checks: checks };
+  }
+  function h_desc(st) { return st.headings + " título(s) y " + st.listItems + " elemento(s) de lista."; }
+
+  function fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+  function compareResponses(a0, b0, criteria) {
+    var a = evaluateResponse(a0, criteria), b = evaluateResponse(b0, criteria);
+    var diff = round(a.score - b.score), winner = "Empate";
+    if (Math.abs(diff) >= 0.5) winner = diff > 0 ? "A" : "B";
+    var ids = [];
+    a.checks.concat(b.checks).forEach(function (k) { if (ids.indexOf(k.id) === -1) ids.push(k.id); });
+    var breakdown = ids.map(function (id) {
+      var ca = a.checks.filter(function (k) { return k.id === id; })[0], cb = b.checks.filter(function (k) { return k.id === id; })[0];
+      var sa = ca ? ca.score : 0, sb = cb ? cb.score : 0;
+      return { id: id, label: (ca || cb).label, a: sa, b: sb, aPassed: ca ? ca.passed : false, bPassed: cb ? cb.passed : false, aDetail: ca ? ca.detail : "", bDetail: cb ? cb.detail : "", better: Math.abs(sa - sb) < 0.5 ? "Empate" : sa > sb ? "A" : "B" };
+    });
+    var explanation;
+    if (winner === "Empate") {
+      explanation = "Empate: el Modelo A y el Modelo B obtienen " + fmt(a.score) + "/100";
+      explanation += a.passed === b.passed ? (a.passed ? " y ambos cumplen los criterios." : " y ninguno cumple todos los criterios.") : ".";
+    } else {
+      var win = winner === "A" ? a : b, lose = winner === "A" ? b : a;
+      var name = "Modelo " + winner, other = "Modelo " + (winner === "A" ? "B" : "A");
+      var adv = breakdown.filter(function (r) { return r.better === winner; }).map(function (r) { return r.label.toLowerCase(); });
+      explanation = "Gana el " + name + " con " + fmt(win.score) + "/100 frente a " + fmt(lose.score) + "/100 del " + other + ".";
+      if (adv.length) explanation += " Es mejor en: " + adv.join(", ") + ".";
+      if (win.passed && !lose.passed) explanation += " Además, solo el " + name + " aprueba todos los criterios.";
+      else if (!win.passed && !lose.passed) explanation += " Aun así, ninguno de los dos aprueba todos los criterios.";
+    }
+    return { a: a, b: b, winner: winner, breakdown: breakdown, explanation: explanation };
+  }
+  window.EvalKit = { evaluateResponse: evaluateResponse, compareResponses: compareResponses };
+
+  /* ================= Ejemplos ================= */
+  var PRESETS = {
+    soporte: {
+      a: "Hola, lamentamos el inconveniente. Puedes pedir el reembolso desde tu cuenta, en la sección Pedidos, dentro de los 30 días posteriores a la compra. Si necesitas ayuda, responde a este mensaje.",
+      b: "Tu reembolso está garantizado. Escríbenos cuando quieras.",
+      include: "reembolso, 30 días", max: 60, json: false,
+      extra: { mustExclude: ["garantizado"], minWords: 12 }
+    },
+    json: {
+      a: "{\n  \"nombre\": \"Ana Rivera\",\n  \"edad\": 31,\n  \"ciudad\": \"San Juan\"\n}",
+      b: "Claro, aquí tienes los datos: nombre Ana Rivera, edad 31, ciudad San Juan.",
+      include: "", max: 40, json: true,
+      extra: { requiredKeys: ["nombre", "edad", "ciudad"] }
+    },
+    resumen: {
+      a: "# Resumen\n\n- El agua hierve a 100 °C al nivel del mar [1].\n- A mayor altitud, la presión baja y el agua hierve antes [2].\n\nFuente: manual de ciencias.",
+      b: "El agua hierve cuando está muy caliente y en la montaña cambia un poco porque hay menos aire, eso es más o menos todo lo que hay que saber sobre el tema.",
+      include: "agua", max: 45, json: false,
+      extra: { hasCitations: true, hasStructure: true, groundedness: "El agua hierve a 100 °C al nivel del mar. A mayor altitud la presión atmosférica baja y el agua hierve a menor temperatura." }
+    }
+  };
+  var EXTRA_LABELS = { mustExclude: "palabras prohibidas", minWords: "mínimo de palabras", requiredKeys: "claves JSON obligatorias", hasCitations: "citas o fuentes", hasStructure: "estructura", groundedness: "fidelidad al contexto" };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var textA = $("textA"), textB = $("textB"), critInclude = $("critInclude"), critMax = $("critMax"), critJson = $("critJson");
+  var current = "soporte";
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); }
+
+  var shown = { a: 0, b: 0 };
+  function animateNumber(el, key, target) {
+    var from = shown[key], start = null, dur = 450;
+    shown[key] = target;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(target); return; }
+    function step(ts) {
+      if (start == null) start = ts;
+      var p = Math.min(1, (ts - start) / dur), e = 1 - Math.pow(1 - p, 3);
+      var v = from + (target - from) * e;
+      el.textContent = p < 1 ? fmt(Math.round(v * 10) / 10) : fmt(target);
+      if (p < 1 && shown[key] === target) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function buildCriteria() {
+    var p = PRESETS[current], c = {};
+    Object.keys(p.extra || {}).forEach(function (k) { c[k] = p.extra[k]; });
+    var inc = toList(critInclude.value);
+    if (inc.length) c.mustInclude = inc;
+    var mx = num(critMax.value);
+    if (mx != null && mx > 0) c.maxWords = mx;
+    if (critJson.checked) c.validJson = true;
+    else delete c.requiredKeys; // si se desactiva "Validar JSON", tampoco se exigen claves
+    return c;
+  }
+
+  function icon(ok) { return '<svg class="' + (ok ? "ok-ico" : "bad-ico") + '" aria-hidden="true"><use href="#' + (ok ? "i-check" : "i-x") + '"/></svg>'; }
+
+  function update() {
+    var res = compareResponses(textA.value, textB.value, buildCriteria());
+    animateNumber($("scoreA"), "a", res.a.score);
+    animateNumber($("scoreB"), "b", res.b.score);
+    $("barA").style.width = res.a.score + "%";
+    $("barB").style.width = res.b.score + "%";
+    $("wordsA").textContent = res.a.words + (res.a.words === 1 ? " palabra" : " palabras");
+    $("wordsB").textContent = res.b.words + (res.b.words === 1 ? " palabra" : " palabras");
+    [["statusA", res.a], ["statusB", res.b]].forEach(function (pair) {
+      var el = $(pair[0]);
+      el.textContent = pair[1].passed ? "Aprobada" : "No aprobada";
+      el.className = "status-pill " + (pair[1].passed ? "pass" : "fail");
+    });
+    var w = $("winner");
+    w.textContent = res.winner === "Empate" ? "Empate" : "Modelo " + res.winner;
+    w.className = "winner-big " + (res.winner === "A" ? "win-a" : res.winner === "B" ? "win-b" : "");
+    w.setAttribute("data-winner", res.winner);
+    $("explain").textContent = res.explanation;
+    $("critJsonLabel").textContent = critJson.checked ? "Activado" : "Desactivado";
+
+    var bd = $("breakdown");
+    if (!res.breakdown.length) {
+      bd.innerHTML = '<p class="empty-note">Agrega al menos un criterio para comparar las respuestas.</p>';
+    } else {
+      var html = '<div class="bd-row bd-head"><span>Criterio</span><span>Modelo A</span><span>Modelo B</span></div>';
+      res.breakdown.forEach(function (r) {
+        html += '<div class="bd-row" data-criterion="' + r.id + '"><div class="bd-name">' + esc(r.label) + '</div>' +
+          '<div class="bd-cell" data-pass="' + r.aPassed + '">' + icon(r.aPassed) + '<span><span class="m">' + (r.aPassed ? "Cumple" : "No cumple") + " · " + fmt(r.a) + "</span><br>" + esc(r.aDetail) + "</span></div>" +
+          '<div class="bd-cell" data-pass="' + r.bPassed + '">' + icon(r.bPassed) + '<span><span class="m">' + (r.bPassed ? "Cumple" : "No cumple") + " · " + fmt(r.b) + "</span><br>" + esc(r.bDetail) + "</span></div></div>";
+      });
+      bd.innerHTML = html;
+    }
+  }
+
+  function loadPreset(key) {
+    var p = PRESETS[key]; if (!p) return;
+    current = key;
+    textA.value = p.a; textB.value = p.b;
+    critInclude.value = p.include; critMax.value = p.max == null ? "" : p.max; critJson.checked = !!p.json;
+    document.querySelectorAll(".preset").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.preset === key ? "true" : "false"); });
+    var extras = Object.keys(p.extra || {}).map(function (k) { return EXTRA_LABELS[k] || k; });
+    $("extraNote").innerHTML = extras.length ? "Este ejemplo también evalúa: <b>" + esc(extras.join(", ")) + "</b>." : "Puedes cambiar los criterios y el resultado se actualiza al instante.";
+    update();
+  }
+
+  document.querySelectorAll(".preset").forEach(function (b) { b.addEventListener("click", function () { loadPreset(b.dataset.preset); }); });
+  [textA, textB, critInclude, critMax].forEach(function (el) { el.addEventListener("input", update); });
+  critJson.addEventListener("change", update);
+  loadPreset("soporte");
+
+  /* ================= Menú móvil ================= */
+  var toggle = $("menuToggle"), menu = $("mobileMenu"), backdrop = $("menuBackdrop");
+  function setMenu(open) {
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    menu.classList.toggle("open", open);
+    backdrop.classList.toggle("open", open);
+  }
+  toggle.addEventListener("click", function () { setMenu(toggle.getAttribute("aria-expanded") !== "true"); });
+  backdrop.addEventListener("click", function () { setMenu(false); });
+  menu.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+  window.addEventListener("resize", function () { if (window.innerWidth > 760) setMenu(false); });
+
+  /* ================= Copiar ================= */
+  var toast = $("toast"), toastTimer;
+  function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600); }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta); return ok;
+  }
+  document.querySelectorAll(".copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy");
+      var done = function () { var s = btn.querySelector("span"); s.textContent = "Copiado"; showToast("Copiado"); setTimeout(function () { s.textContent = "Copiar"; }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { if (fallbackCopy(text)) done(); });
+      else if (fallbackCopy(text)) done();
+    });
+  });
+})();
+</script>
+</body>
+</html>
