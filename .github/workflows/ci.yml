@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usar Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Ejecutar pruebas
+        run: node --test
+      - name: Ejecutar demostración
+        run: node bin/evalkit.js demo
+      - name: Ejecutar la suite de ejemplo
+        run: node bin/evalkit.js bench examples/benchmark-es.json --out reporte.md
